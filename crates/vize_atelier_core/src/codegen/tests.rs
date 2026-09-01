@@ -37,6 +37,78 @@ fn test_codegen_with_props() {
 }
 
 #[test]
+fn test_codegen_concatenated_string_bind_keeps_props_patch_flag() {
+    let result = compile!(r#"<div :title="'Hello, ' + name + '!'"></div>"#);
+    assert!(
+        result.code.contains("8 /* PROPS */") && result.code.contains("\"title\""),
+        "concatenated quoted binds must stay dynamic so Vue patches the attr. Got:\n{}",
+        result.code
+    );
+}
+
+#[test]
+fn test_codegen_concatenated_template_bind_keeps_props_patch_flag() {
+    let result = compile!("<div :id=\"`item-` + id + `!`\"></div>");
+    assert!(
+        result.code.contains("8 /* PROPS */") && result.code.contains("\"id\""),
+        "concatenated template binds must stay dynamic so Vue patches the attr. Got:\n{}",
+        result.code
+    );
+}
+
+#[test]
+fn test_codegen_concatenated_class_bind_keeps_class_patch_flag() {
+    let result = compile!(r#"<div :class="'card ' + variant"></div>"#);
+    assert!(
+        result.code.contains("2 /* CLASS */"),
+        "concatenated class binds must keep CLASS so Vue patches className. Got:\n{}",
+        result.code
+    );
+}
+
+#[test]
+fn test_codegen_static_quoted_bind_stays_patchless() {
+    let result = compile!(r#"<div :title="'hello'"></div>"#);
+    assert!(
+        !result.code.contains("/* PROPS */") && !result.code.contains("/* CLASS */"),
+        "a single quoted literal bind should stay patchless. Got:\n{}",
+        result.code
+    );
+}
+
+#[test]
+fn test_codegen_prefixed_concatenated_string_bind_keeps_props_patch_flag() {
+    use crate::lane::transform;
+    use crate::options::{CodegenOptions, TransformOptions};
+    use crate::parser::parse;
+    use vize_s0::Allocator;
+
+    let allocator = Allocator::new();
+    let (mut root, _) = parse(&allocator, r#"<div :title="'Hello, ' + name + '!'"></div>"#);
+    transform(
+        &allocator,
+        &mut root,
+        TransformOptions {
+            prefix_identifiers: true,
+            ..Default::default()
+        },
+        None,
+    );
+    let result = super::generate(
+        &root,
+        CodegenOptions {
+            prefix_identifiers: true,
+            ..Default::default()
+        },
+    );
+    assert!(
+        result.code.contains("8 /* PROPS */") && result.code.contains("\"title\""),
+        "SFC-prefixed concatenated binds must stay dynamic. Got:\n{}",
+        result.code
+    );
+}
+
+#[test]
 fn test_codegen_component() {
     let result = compile!("<MyComponent />");
     assert_codegen_snapshot!(result);
