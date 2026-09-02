@@ -5,7 +5,8 @@ use vize_patina::{HelpLevel, LintPreset, Linter, Severity};
 use vize_s0::{
     FxHashMap, String,
     config::{
-        LintRuleOptions, LintRuleSeverity, LinterConfigPlanWithRuleOptions, LinterFeatureFlags,
+        LintRuleSeverity, LinterConfigPlanWithExecutionRuleOptions, LinterExecutionRuleOptions,
+        LinterFeatureFlags,
     },
 };
 
@@ -15,11 +16,12 @@ use crate::lint_plan::matcher::GlobSequence;
 use crate::lint_plan::matcher::{LintPlanScope, absolute_path};
 
 const PINIA_PREFER_STORE_TO_REFS: &str = "ecosystem/pinia-prefer-store-to-refs";
+const MUSEA_PREFER_DESIGN_TOKENS: &str = "musea/prefer-design-tokens";
 const SCRIPT_NO_RESTRICTED_MEMBERS: &str = "script/no-restricted-members";
 
 pub(super) struct ResolvedLinterRuleGroups {
     pub(super) configs: Vec<crate::config::LinterConfig>,
-    rule_options: Vec<LintRuleOptions>,
+    rule_options: Vec<LinterExecutionRuleOptions>,
     pub(super) file_config_indices: Vec<usize>,
     pinia_available: Vec<bool>,
 }
@@ -44,6 +46,17 @@ impl ResolvedLinterRuleGroups {
                 let disabled_rules = resolved_disabled_rules(config, *pinia_available);
                 let restricted_globals = rule_options.restricted_globals();
                 let restricted_members = rule_options.restricted_members();
+                let musea_design_tokens = rule_options.musea_design_tokens();
+                if !musea_design_tokens.is_empty()
+                    && !disabled_rules
+                        .iter()
+                        .any(|rule| rule.as_str() == MUSEA_PREFER_DESIGN_TOKENS)
+                    && !additional_rules
+                        .iter()
+                        .any(|rule| rule.as_str() == MUSEA_PREFER_DESIGN_TOKENS)
+                {
+                    additional_rules.push(MUSEA_PREFER_DESIGN_TOKENS.into());
+                }
                 if !restricted_members.is_empty()
                     && !disabled_rules
                         .iter()
@@ -69,7 +82,8 @@ impl ResolvedLinterRuleGroups {
                     .with_vue_version(features.vue_version)
                     .with_vapor_mode(features.vapor)
                     .with_restricted_globals(restricted_globals)
-                    .with_restricted_members(restricted_members);
+                    .with_restricted_members(restricted_members)
+                    .with_musea_design_tokens(musea_design_tokens);
                 #[cfg(not(target_arch = "wasm32"))]
                 {
                     linter = linter.with_corsa_path(configured_corsa_path.clone());
@@ -98,13 +112,13 @@ fn severity_overrides(entries: Vec<(String, LintRuleSeverity)>) -> Vec<(String, 
 }
 
 pub(super) struct LinterRuleResolver {
-    plan: LinterConfigPlanWithRuleOptions,
+    plan: LinterConfigPlanWithExecutionRuleOptions,
     scopes: Vec<LintPlanScope>,
 }
 
 impl LinterRuleResolver {
     pub(super) fn new(
-        plan: impl Into<LinterConfigPlanWithRuleOptions>,
+        plan: impl Into<LinterConfigPlanWithExecutionRuleOptions>,
         config_dir: &Path,
         cwd: &Path,
     ) -> Self {
@@ -144,7 +158,9 @@ impl LinterRuleResolver {
                 Some(index) => *index,
                 None => {
                     let index = configs.len();
-                    let resolved = self.plan.resolve_matching_entries(&signature.0);
+                    let resolved = self
+                        .plan
+                        .resolve_matching_entries_for_execution(&signature.0);
                     configs.push(resolved.config);
                     rule_options.push(resolved.rule_options);
                     pinia_available.push(signature.1);

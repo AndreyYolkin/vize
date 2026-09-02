@@ -21,7 +21,8 @@ pub use compiler::{JsxCompat, JsxMode};
 pub(crate) use entries::RawConfigEntry;
 pub use entries::{
     ConfigEntryFiles, ConfigEntryIgnore, LinterConfigEntry, LinterConfigPlan,
-    LinterConfigPlanWithRuleOptions, ResolvedLinterConfig,
+    LinterConfigPlanWithExecutionRuleOptions, LinterConfigPlanWithRuleOptions,
+    ResolvedLinterConfig, ResolvedLinterExecutionConfig,
 };
 
 use crate::String;
@@ -35,8 +36,8 @@ pub use language_server::{LanguageServerConfig, LanguageServerUnstableFlags, Lsp
 pub(crate) use linter::RawLinterConfig;
 pub use linter::{LintRuleSeverity, LinterConfig};
 pub use linter_rule_options::{
-    LintRuleOptions, NoRestrictedGlobalsOptions, NoRestrictedMembersOptions, RestrictedGlobal,
-    RestrictedMember,
+    LintRuleOptions, LinterExecutionRuleOptions, MuseaDesignToken, MuseaPreferDesignTokensOptions,
+    NoRestrictedGlobalsOptions, NoRestrictedMembersOptions, RestrictedGlobal, RestrictedMember,
 };
 pub use type_checker::TypeCheckerConfig;
 pub use vue::{ParseVueVersionError, VueVersion};

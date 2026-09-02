@@ -86,9 +86,20 @@ class NoRestrictedMembersOptions {
   members: Listing<RestrictedMember>? = null
 }
 
+class MuseaDesignToken {
+  path: String
+  value: String
+  tier: String? = null
+}
+
+class MuseaPreferDesignTokensOptions {
+  tokens: Listing<MuseaDesignToken>? = null
+}
+
 class LintRuleOptions {
   `script/no-restricted-globals`: NoRestrictedGlobalsOptions? = null
   `script/no-restricted-members`: NoRestrictedMembersOptions? = null
+  `musea/prefer-design-tokens`: MuseaPreferDesignTokensOptions? = null
 }
 
 class LinterConfig {

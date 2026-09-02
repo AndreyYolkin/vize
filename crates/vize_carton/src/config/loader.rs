@@ -171,6 +171,14 @@ pub fn load_linter_config(path: Option<&Path>) -> LinterConfig {
 /// Load the typed per-rule lint options (`linter.ruleOptions`); defaults when unset.
 pub fn load_linter_rule_options(path: Option<&Path>) -> crate::config::LintRuleOptions {
     let loaded = load_raw_config_with_source(path);
+    loaded.config.linter.rule_options().compat_options()
+}
+
+/// Load executable per-rule lint options (`linter.ruleOptions`); defaults when unset.
+pub fn load_linter_execution_rule_options(
+    path: Option<&Path>,
+) -> crate::config::LinterExecutionRuleOptions {
+    let loaded = load_raw_config_with_source(path);
     loaded.config.linter.rule_options().clone()
 }
 

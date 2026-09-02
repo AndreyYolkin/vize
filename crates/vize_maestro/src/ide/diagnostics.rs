@@ -14,6 +14,8 @@ mod collectors;
 mod component_props;
 #[cfg(test)]
 mod component_props_tests;
+#[cfg(test)]
+mod configured_lint_tests;
 #[cfg(feature = "native")]
 pub(in crate::ide) mod corsa;
 #[cfg(all(test, feature = "native"))]
@@ -21,6 +23,7 @@ mod editor_typecheck_fixture;
 #[cfg(all(test, feature = "native"))]
 mod editor_typecheck_tests;
 mod line_index;
+mod lint_options;
 mod service;
 mod severity;
 #[cfg(all(test, feature = "native"))]

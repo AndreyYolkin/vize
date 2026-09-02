@@ -15,19 +15,18 @@ use oxc_span::SourceType;
 use vize_atelier_sfc::SfcDescriptor;
 use vize_patina::{HelpRenderTarget, LintPreset, render_help};
 
-use super::{DiagnosticService, LineIndex, sources};
+use super::{DiagnosticService, LineIndex, lint_options, sources};
 use vize_s0::append;
 
 impl DiagnosticService {
     /// Collect diagnostics for Art files (*.art.vue) using vize_patina's MuseaLinter.
     pub(super) fn collect_musea_diagnostics(
+        state: &crate::server::ServerState,
         uri: &Url,
         content: &str,
         line_index: &LineIndex<'_>,
     ) -> Vec<Diagnostic> {
-        use vize_patina::rules::musea::MuseaLinter;
-
-        let linter = MuseaLinter::new();
+        let linter = lint_options::musea_linter_for_uri(state, uri);
         let result = linter.lint(content);
 
         let mut diagnostics: Vec<_> = result
@@ -487,15 +486,18 @@ impl DiagnosticService {
         // Create linter and lint the full SFC so editor diagnostics match the CLI.
         let preset = linter_config.preset.as_deref();
         let preset = preset.and_then(LintPreset::parse).unwrap_or_default();
+        let lint_options = lint_options::resolve_patina_options(&linter_config, &rule_options);
+
         let linter = if ecosystem_enabled && linter_config.preset.is_none() {
             vize_patina::Linter::with_ecosystem()
         } else {
             vize_patina::Linter::with_preset(preset)
         }
-        .with_additional_rules(linter_config.enabled_rules())
-        .with_disabled_rules(linter_config.disabled_rules())
-        .with_restricted_globals(rule_options.restricted_globals())
-        .with_restricted_members(rule_options.restricted_members());
+        .with_additional_rules(lint_options.additional_rules)
+        .with_disabled_rules(lint_options.disabled_rules)
+        .with_restricted_globals(lint_options.restricted_globals)
+        .with_restricted_members(lint_options.restricted_members)
+        .with_musea_design_tokens(lint_options.musea_design_tokens);
 
         // Opt-in strict-reactivity rule, mirroring `vize lint --strict-reactivity`.
         // The CLI registers this via a flag; in the LSP it follows the

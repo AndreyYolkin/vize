@@ -774,6 +774,16 @@ fn lint_subset(diagnostics: &[Diagnostic]) -> Vec<Diagnostic> {
         .collect()
 }
 
+fn diagnostic_codes(diagnostics: &[Diagnostic]) -> Vec<String> {
+    diagnostics
+        .iter()
+        .filter_map(|diagnostic| match diagnostic.code.as_ref() {
+            Some(NumberOrString::String(code)) => Some(code.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
 #[test]
 fn collect_lint_only_equals_lint_subset_of_collect() {
     // With both lint and typecheck enabled, collect() produces LINTER and
